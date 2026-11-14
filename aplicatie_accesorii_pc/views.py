@@ -1,12 +1,15 @@
 from django.shortcuts import render, redirect
+from django import forms
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from .models import Produs, Categorie, Profil
 from django.http import HttpResponse
 from datetime import datetime
 from django.conf import settings
-from .forms import LoginForm, RegisterForm, EditareDateForm
+from .forms import LoginForm, RegisterForm, EditareDateForm, ProdusForm, AdaugareProdusForm
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
+from django.core.mail import send_mail
+from django.contrib import messages
 import locale
 
 class Accesare:
@@ -55,6 +58,7 @@ def index(request):
 
 def info(request):
     a=access(request)
+    messages.debug(request, f"Accesarea a fost inregistrata cu ID-ul {a.id}.")
     return render(request,"aplicatie_accesorii_pc/info.html",
         {"data":a.calculeaza_data(tip=a.parametri.get("data"))}
     )
@@ -72,49 +76,117 @@ def afis_produse(request,nume_categorie=None):
     nrPagina=request.GET.get("pagina",1)
     coloana=request.GET.get("coloana", "denumire")
     ordine=request.GET.get("ordine", "a")
+    nr_anterior = request.session.get("produse_pe_pagina", settings.PROD_PER_PAG)
     if coloana not in ["denumire", "pret", "stoc"]:
         coloana="denumire"
     if ordine=="d":
         produse=Produs.objects.order_by("-"+coloana)
     else:
         produse=Produs.objects.order_by(coloana)
-    taguri=request.GET.getlist("tag")
-    if taguri:
-        produse=produse.filter(taguri__contains=taguri)
-    if nume_categorie:
-        produse=produse.filter(categorie__nume=nume_categorie)
-    paginator=Paginator(produse, settings.PROD_PER_PAG)
-    mesajEroare=None
-    try:
-        obPagina = paginator.page(nrPagina)
-    except EmptyPage:
-        obPagina=None
-        mesajEroare = "Nu mai sunt produse"
-    except PageNotAnInteger: 
-        obPagina=None
-        mesajEroare = "Numarul paginii trebuie sa fie un numar intreg"
-    parametri=request.GET.copy()
-    parametri.pop("pagina",None)
-    butoane=[]
-    for tag in taguri:
-        params=parametri.copy()
-        params.setlist("tag", [t for t in taguri if t!=tag])
-        butoane.append((tag, params.urlencode()))
+    nr=settings.PROD_PER_PAG
+    col=3
     categorie=None
     if nume_categorie:
         try:
             categorie=Categorie.objects.get(nume=nume_categorie)
         except Categorie.DoesNotExist:
             return HttpResponse("Categoria nu exista.", status=404)
+    form = ProdusForm(request.GET or None, initial={"categorie": categorie})
+    if categorie:
+        form.fields["categorie"].widget = forms.HiddenInput(attrs={"readonly": True})
+    if form.is_valid():
+        filtre = form.cleaned_data
+        if categorie and filtre["categorie"] != categorie:
+            form.add_error("categorie", "Categoria nu poate fi modificata.")
+        else:
+            if filtre["id_produs"]:
+                produse = produse.filter(id_produs=filtre["id_produs"])
+            if filtre["categorie"]:
+                produse = produse.filter(categorie=filtre["categorie"])
+            if filtre["furnizor"]:
+                produse = produse.filter(furnizor=filtre["furnizor"])
+            if filtre["denumire"]:
+                produse = produse.filter(denumire__icontains=filtre["denumire"])
+            if filtre["descriere"]:
+                produse = produse.filter(descriere__icontains=filtre["descriere"])
+            if filtre["pret_min"] is not None:
+                produse = produse.filter(pret__gte=filtre["pret_min"])
+            if filtre["pret_max"] is not None:
+                produse = produse.filter(pret__lte=filtre["pret_max"])
+            if filtre["stoc"] is not None:
+                produse = produse.filter(stoc=filtre["stoc"])
+            if filtre["wireless"] is not None:
+                produse = produse.filter(wireless=filtre["wireless"])
+            if filtre["data_lansare"]:
+                produse = produse.filter(data_lansare__date=filtre["data_lansare"])
+            if filtre["garantie_luni"] is not None:
+                produse = produse.filter(garantie_luni=filtre["garantie_luni"])
+            if filtre["greutate_g"] is not None:
+                produse = produse.filter(greutate_g=filtre["greutate_g"])
+            if filtre["culori_disponibile"]:
+                culori = [culoare.strip() for culoare in filtre["culori_disponibile"].split(",")]
+                produse = produse.filter(culori_disponibile__contains=culori)
+            if filtre["taguri"]:
+                produse = produse.filter(taguri__contains=filtre["taguri"])
+            if filtre["conexiuni"]:
+                produse = produse.filter(conexiuni__in=filtre["conexiuni"]).distinct()
+            if filtre["produse_pe_pagina"]:
+                nr=int(filtre["produse_pe_pagina"])
+            if filtre["coloane"]:
+                col=int(filtre["coloane"])
+    if nume_categorie:
+        produse=produse.filter(categorie__nume=nume_categorie)
+    if not produse.exists():
+        messages.info(request, "Filtrele aplicate nu au returnat niciun produs.")
+    if nr != nr_anterior:
+        messages.warning(request,"In urma repaginarii, este posibil sa sari peste unele produse sau sa le vezi din nou pe cele deja vizualizate.")    
+    paginator=Paginator(produse,nr)
+    try:
+        obPagina = paginator.page(nrPagina)
+    except EmptyPage:
+        obPagina=None
+        messages.info(request, "Nu mai sunt produse")
+    except PageNotAnInteger: 
+        obPagina=None
+        messages.error(request, "Numarul paginii trebuie sa fie un numar intreg")
+    parametri=request.GET.copy()
+    parametri.pop("pagina",None)
+    if categorie:
+        parametri.setdefault("categorie", str(categorie.pk))
+    butoane=[]
+    taguri=request.GET.getlist("taguri")
+    for tag in taguri:
+        params=parametri.copy()
+        params.setlist("taguri", [t for t in taguri if t!=tag])
+        butoane.append((tag, params.urlencode()))
+    request.session["produse_pe_pagina"] = nr
     return render(request, 'aplicatie_accesorii_pc/produse.html',
                     {
                         'pagina': obPagina,
-                        'eroare': mesajEroare,
                         'parametri': parametri.urlencode(),
                         'butoane' : butoane,
-                        'categorie': categorie
+                        'categorie': categorie,
+                        'form': form,
+                        'coloane': col
                     }
     )
+
+def adaugare_produs(request):
+    if request.method == "POST":
+        form = AdaugareProdusForm(request.POST)
+        if form.is_valid():
+            produs = form.save(commit=False)
+            pret_furnizor=form.cleaned_data["pret_furnizor"]
+            adaos=form.cleaned_data["adaos"]
+            produs.pret = round(pret_furnizor * (1 + adaos / 100), 2)
+            produs.save()
+            form.save_m2m()
+            messages.success(request, "Produsul a fost adaugat.")
+            return redirect("produs", id=produs.pk)
+    else:
+        form = AdaugareProdusForm()
+    return render(request, "aplicatie_accesorii_pc/adaugare_produs.html", {"form": form})
+
 
 def afis_produs(request, id):
     a=access(request)
@@ -156,6 +228,7 @@ def accesare(request,id):
 
 def log(request):
     a=access(request)
+    trimite_email(request)
     ultimele=a.parametri.get("ultimele")
     acces=a.parametri.get("accesari")
     tabel=a.parametri.get("tabel","")
@@ -248,7 +321,10 @@ def register_view(request):
         form = RegisterForm(request.POST)
         if form.is_valid():
             form.save()
+            messages.success(request, "Te-ai inregsitrat cu succes! Te rugam sa te loghezi")
             return redirect('login')
+        else:
+            messages.warning(request, "Inregistrarea nu a avut loc, va rugam sa incercati din nou sau deschideti un ticket.")
     else:
         form = RegisterForm()
     return render(request, 'aplicatie_accesorii_pc/inregistrare.html', {'form': form})
@@ -288,18 +364,22 @@ def login_view(request):
             else:
                 request.session.set_expiry(24*60*60)         
             memoreaza_date_cont(request, user)
+            messages.success(request, "Te-ai conectat cu succes!")
             return redirect('profil')
+        else:
+            messages.error(request, "Nume de utilizator sau parola incorecta")
     else:
         form = LoginForm()
-
     return render(request, 'aplicatie_accesorii_pc/login.html', {'form': form})
 
 def logout_view(request):
     logout(request)
+    messages.success(request, "Te-ai deconectat cu succes!")
     return redirect('index')
 
 def profil(request):
     if not request.user.is_authenticated:
+        messages.info(request, "Nu sunteti logat in cont.")
         return redirect("login")
     utilizator = request.session.get("date_utilizator")
     profil= None
@@ -315,11 +395,13 @@ def schimba_parola(request):
         if form.is_valid():
             form.save()
             update_session_auth_hash(request, request.user)
+            messages.success(request, "Parola a fost schimbata cu succes!")
             return redirect('profil')
+        else:
+            messages.error(request, "Parola incorecta.")
     else:
         form = PasswordChangeForm(user=request.user)
     return render(request, 'aplicatie_accesorii_pc/schimba_parola.html', {'form': form})
-
 
 def editare_date(request):
     if not request.user.is_authenticated:
@@ -329,7 +411,24 @@ def editare_date(request):
         if form.is_valid():
             user = form.save()
             memoreaza_date_cont(request, user)
+            messages.success(request, "Datele au fost editate cu succes!")
             return redirect('profil')
+        else:
+            messages.warning(request, "Editarea datelor nu a avut loc, va rugam sa incercati din nou sau deschideti un ticket.")
     else:
         form = EditareDateForm(instance=request.user)
     return render(request, 'aplicatie_accesorii_pc/editare_date.html', {'form': form})
+
+def trimite_email(request):
+    rezultat=send_mail(
+        subject='Test Conectel',
+        message='Hola, Conectel aici!',
+        html_message='<h1>Hola</h1><p>Conectel aici!</p>',
+        from_email='test.conectel@gmail.com',
+        recipient_list=['djangogranatai@gmail.com'],
+        fail_silently=True,
+    )
+    if not rezultat:
+        messages.debug(request, "Serviciul de mailing nu functioneaza")
+    else:
+        messages.debug(request, "Serviciul de mailing functioneaza")

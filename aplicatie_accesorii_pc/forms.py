@@ -1,6 +1,68 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from .models import Utilizator, Profil  
+from .models import Produs, Utilizator, Profil, Categorie, Furnizor, TipConexiune
+from django.core.exceptions import ValidationError
+from django.conf import settings
+
+nr = settings.PROD_PER_PAG
+
+def validate_strict_positive(value):
+    if not value>0:
+        raise ValidationError("Acest câmp trebuie să conțină doar numere strict pozitive")
+
+def validate_procent(value):
+    if value>100:
+        raise ValidationError("Acest câmp trebuie să conțină doar procente, maxim 100")
+
+def validate_positive(value):
+    if not value>=0:
+        raise ValidationError("Acest câmp trebuie să conțină doar numere pozitive")
+
+class ProdusForm(forms.Form):
+    id_produs = forms.IntegerField(label="ID produs", required=False, validators=[validate_strict_positive])
+    categorie = forms.ModelChoiceField(queryset=Categorie.objects.all(), required=False, empty_label="Toate categoriile")
+    furnizor = forms.ModelChoiceField(queryset=Furnizor.objects.all(), required=False, empty_label="Toti furnizorii")
+    denumire = forms.CharField(max_length=255, required=False)
+    descriere = forms.CharField(required=False)
+    pret_min = forms.DecimalField(label="Pret minim", max_digits=10, decimal_places=2, required=False, validators=[validate_positive])
+    pret_max = forms.DecimalField(label="Pret maxim", max_digits=10, decimal_places=2, required=False, validators=[validate_positive])
+    stoc = forms.IntegerField(required=False, validators=[validate_positive])
+    wireless = forms.NullBooleanField(required=False, widget=forms.Select(choices=(("unknown", "Toate"), ("true", "Da"), ("false", "Nu"))))
+    data_lansare = forms.DateField(label="Data lansarii", required=False, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    garantie_luni = forms.IntegerField(label="Garantie (luni)", required=False, validators=[validate_positive])
+    greutate_g = forms.DecimalField(label="Greutate (g)", max_digits=10, decimal_places=2, required=False, validators=[validate_positive])
+    culori_disponibile = forms.CharField(label="Culori disponibile", required=False, help_text="Separati culorile prin virgula.")
+    taguri = forms.MultipleChoiceField(required=False, choices=(("rgb", "RGB"), ("mecanic", "Mecanic"), ("ergonomic", "Ergonomic"), ("silentios", "Silentios"), ("compact", "Compact"), ("usor", "Usor")))
+    conexiuni = forms.ModelMultipleChoiceField(queryset=TipConexiune.objects.all(), required=False)
+    produse_pe_pagina = forms.ChoiceField(label="Produse pe pagina", choices=((nr, str(nr)), (nr*2, str(nr*2)), (nr*3, str(nr*3))), initial=nr, required=False)
+    coloane = forms.ChoiceField(label="Numar coloane", choices=((1, "1"), (2, "2"), (3, "3")), initial=3, required=False)
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        pret_min=self.cleaned_data.get('pret_min')
+        pret_max=self.cleaned_data.get('pret_max')
+        if pret_min is not None and pret_max is not None:
+            if pret_min>pret_max:
+                raise forms.ValidationError("Pretul minim trebuie sa fie mai mic sau egal cu pretul maxim")
+        return cleaned_data
+
+
+class AdaugareProdusForm(forms.ModelForm):
+    pret_furnizor = forms.DecimalField(label="Pret de achizitie (lei)",validators=[validate_positive])
+    adaos = forms.DecimalField(label="Adaos comercial (%)",decimal_places=2, help_text="Procent", validators=[validate_positive,validate_procent])
+    stoc = forms.IntegerField(initial=0, validators=[validate_positive])
+    class Meta:
+        model = Produs
+        fields = ["denumire", "descriere", "categorie", "furnizor", "stoc", "wireless", "garantie_luni", "greutate_g", "culori_disponibile", "taguri", "conexiuni"]
+    def clean(self):
+        cleaned_data = super().clean()
+        pret_furnizor = cleaned_data.get("pret_furnizor")
+        adaos = cleaned_data.get("adaos")
+        if pret_furnizor is not None and adaos is not None:
+            if pret_furnizor * (1 + adaos / 100) > 99999999.99:
+                raise forms.ValidationError("Pretul final depaseste valoarea maxima permisa.")
+        return cleaned_data
+
 
 class ContactForm(forms.Form):
     nume = forms.CharField(max_length=100, label='Nume', required=True)
@@ -113,6 +175,7 @@ class EditareDateForm(forms.ModelForm):
             else:
                 telefon = "+4" + telefon
         return telefon
+    
     def clean_tara(self):
         tara = self.cleaned_data.get("tara")
         if len(tara) < 2:

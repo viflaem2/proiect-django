@@ -139,12 +139,6 @@ USE_TZ = True
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
-
 DETALII_FIRMA={
     "nume" : "Conectel",
     "telefon" : "+40655585832",
@@ -158,13 +152,23 @@ MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 #Personalizarea nivelurilor de mesaje:
 MESSAGE_TAGS = {
-    message_constants.DEBUG: 'debug',
+    message_constants.DEBUG: 'depanare',
     message_constants.INFO: 'informatie',
-    message_constants.SUCCESS: 'success',
-    message_constants.WARNING: 'warning',
-    message_constants.ERROR: 'fail',
+    message_constants.SUCCESS: 'succes',
+    message_constants.WARNING: 'avertisment',
+    message_constants.ERROR: 'eroare',
 }
 
-PROD_PER_PAG = 5
+MESSAGE_LEVEL = message_constants.DEBUG
+
+PROD_PER_PAG = 6
 STOC_MIN = 10
 AUTH_USER_MODEL = "aplicatie_accesorii_pc.Utilizator"
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587 
+EMAIL_USE_TLS = True 
+EMAIL_HOST_USER = 'djangogranatai@gmail.com'
+EMAIL_HOST_PASSWORD = 'yezktyqgfhsfcfjd'
+DEFAULT_FROM_EMAIL = 'Da-Boss <conectel@gmail.com>'

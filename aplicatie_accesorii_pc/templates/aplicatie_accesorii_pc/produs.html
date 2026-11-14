@@ -38,7 +38,7 @@
             <p>Conexiuni: {{ conexiuni|join:", "|default:"Nespecificate" }}</p>
         {% endwith %}
         {% for tag in produs.taguri %}
-            <a href="{% url 'produse' %}?{{ parametri }}&amp;tag={{ tag|urlencode }}">{{ tag }}</a>
+            <a href="{% url 'produse' %}?{{ parametri }}&amp;taguri={{ tag|urlencode }}">{{ tag }}</a>
         {% endfor %}
     </div>
     <div>

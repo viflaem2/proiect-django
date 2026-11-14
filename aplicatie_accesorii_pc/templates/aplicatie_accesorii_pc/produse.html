@@ -2,6 +2,13 @@
 {% load static %}
 {% block title %}{{ categorie.nume|default:"Produse" }}{% endblock %}
 {% block content %}
+<form method="get">
+    {{ form.as_p }}
+    <input type="hidden" name="coloana" value="{{ request.GET.coloana|default:'denumire' }}">
+    <input type="hidden" name="ordine" value="{{ request.GET.ordine|default:'a' }}">
+    <button type="submit">Filtreaza</button>
+    <a href="{{ request.path }}" onclick="return confirm('Sigur vrei sa resetezi filtrele?');">Reseteaza filtrele</a>
+</form>
 {% if categorie %}
     <div class="categorie-prezentare">
         {% if categorie.sigla %}
@@ -13,9 +20,7 @@
 {% else %}
     <h1>Produse</h1>
 {% endif %}
-{% if eroare %}
-    <p>{{ eroare }}</p>
-{% else %}
+{% if pagina %}
     <p>Se afiseaza produsele intre {{ pagina.start_index }} si {{ pagina.end_index }} din totalul de {{ pagina.paginator.count }} produse.</p>
     <span>Pagina {{ pagina.number }} din {{ pagina.paginator.num_pages }}.</span>
     {% if pagina.has_previous %}
@@ -27,7 +32,7 @@
     {% for tag, params in butoane %}
         <a href="?{{ params }}">{{ tag }} ×</a>
     {% endfor %}
-    <div class="lista-produse">
+    <div class="lista-produse" style="grid-template-columns: repeat({{ coloane }}, 1fr);">
         {% for prod in pagina.object_list %}
             <div class=produs>
                 <p><a href="{{ prod.get_absolute_url }}">{{ prod.denumire }}</a></p>
@@ -56,7 +61,7 @@
                     <p>Stoc limitat</p>
                 {% endif %}
                 {% for tag in prod.taguri %}
-                    <a href="?{{ parametri }}&amp;tag={{ tag|urlencode }}">{{ tag }}</a>
+                    <a href="?{{ parametri }}&amp;taguri={{ tag|urlencode }}">{{ tag }}</a>
                 {% endfor %}
             </div>
         {% endfor %}

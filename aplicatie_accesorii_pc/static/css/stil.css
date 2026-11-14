@@ -66,3 +66,15 @@ footer p {
   height: 80px;
   object-fit: contain;
 }
+
+.messages {
+    list-style: none;
+    padding: 0;
+    font-weight: bold;
+    font: 20px Arial, sans-serif;
+}
+.succes { color: green; }
+.eroare { color: red; }
+.avertisment { color: orange; }
+.informatie { color: blue; }
+.depanare { color: purple; }

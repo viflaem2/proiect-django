@@ -22,4 +22,5 @@ urlpatterns = [
     path('profil', views.profil, name='profil'),
     path('schimba_parola', views.schimba_parola, name='schimba_parola'),
     path('editare_date', views.editare_date, name='editare_date'),
+    path('adaugare_produs', views.adaugare_produs, name='adaugare_produs'),
 ]
