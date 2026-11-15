@@ -10,6 +10,7 @@ urlpatterns = [
     path('despre', views.despre, name='despre'),
     path('produse', views.afis_produse, name='produse'),
     path('contact', views.contact, name='contact'),
+    path('mesaje', views.mesaje, name='mesaje'),
     path('cos_virtual', views.cos_virtual, name='cos_virtual'),
     path('faq', views.faq, name='faq'),
     path('termeni', views.termeni, name='termeni'),

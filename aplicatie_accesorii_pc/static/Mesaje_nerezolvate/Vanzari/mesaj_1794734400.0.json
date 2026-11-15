@@ -1,0 +1,21 @@
+{
+    "nume": "Ionescu",
+    "prenume": "",
+    "cnp": "",
+    "email": "ionescu@example.com",
+    "telefon": "",
+    "mesaj": "<p>As dori sa stiu daca mouseul poate fi conectat la doua calculatoare. Ionescu</p>",
+    "tip_mesaj": "intrebare",
+    "departament": "Vanzari",
+    "subiect": "Detalii produs",
+    "min_zile": 4,
+    "imagine1": "Mesaje_nerezolvate/Vanzari/imagine_1794734400.0_1.webp",
+    "imagine2": null,
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202611151234567890",
+    "varsta": "30 ani si 6 luni",
+    "urgent": false,
+    "ip": "127.0.0.1",
+    "data_ora": "2026-11-15T11:20:00"
+}

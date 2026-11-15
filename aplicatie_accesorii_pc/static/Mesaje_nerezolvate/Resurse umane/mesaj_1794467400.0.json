@@ -1,0 +1,21 @@
+{
+    "nume": "Dumitru",
+    "prenume": "",
+    "cnp": "",
+    "email": "dumitru@example.com",
+    "telefon": "",
+    "mesaj": "<p>As dori informatii despre posturile disponibile si modul de depunere a unei candidaturi. Dumitru</p>",
+    "tip_mesaj": "cerere",
+    "departament": "Resurse umane",
+    "subiect": "Cerere angajare",
+    "min_zile": 6,
+    "imagine1": null,
+    "imagine2": null,
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202611121234567890",
+    "varsta": "30 ani si 6 luni",
+    "urgent": false,
+    "ip": "127.0.0.1",
+    "data_ora": "2026-11-12T09:10:00"
+}

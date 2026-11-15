@@ -1,8 +1,11 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from .models import Produs, Utilizator, Profil, Categorie, Furnizor, TipConexiune
+from .models import Produs, Utilizator, Profil, Categorie, Furnizor, TipConexiune, TipMesaj, Departament
 from django.core.exceptions import ValidationError
 from django.conf import settings
+import datetime
+import random
+import re
 
 nr = settings.PROD_PER_PAG
 
@@ -17,6 +20,33 @@ def validate_procent(value):
 def validate_positive(value):
     if not value>=0:
         raise ValidationError("Acest câmp trebuie să conțină doar numere pozitive")
+
+def validate_text(value):
+    if value and (not value[0].isupper() or not all(c.isalpha() or c in " -" for c in value)):
+        raise ValidationError("Textul trebuie sa inceapa cu litera mare si sa contina doar litere, spatii sau cratime.")
+
+def validate_initiale(value):
+    for i in range(len(value) - 1):
+        if value[i] in " -" and not value[i + 1].isupper():
+            raise ValidationError("Dupa spatiu sau cratima trebuie sa urmeze o litera mare.")
+
+def validate_fara_linkuri(value):
+    if re.search(r"https?://|\w+(?:\.\w+){2,}", value, re.IGNORECASE):
+        raise ValidationError("Textul nu poate contine linkuri.")
+
+def calculeaza_varsta(data_nasterii):
+    azi = datetime.date.today()
+    luni = (azi.year - data_nasterii.year) * 12 + azi.month - data_nasterii.month
+    if azi.day < data_nasterii.day:
+        luni -= 1
+    return luni // 12, luni % 12
+
+
+def genereaza_cod():
+    now = str(datetime.datetime.now()).split(" ")
+    generator = random.Random(now[1])
+    numar = generator.randint(1000000000, 9999999999)
+    return now[0].replace("-", "") + str(numar)
 
 class ProdusForm(forms.Form):
     id_produs = forms.IntegerField(label="ID produs", required=False, validators=[validate_strict_positive])
@@ -63,11 +93,120 @@ class AdaugareProdusForm(forms.ModelForm):
                 raise forms.ValidationError("Pretul final depaseste valoarea maxima permisa.")
         return cleaned_data
 
-
 class ContactForm(forms.Form):
-    nume = forms.CharField(max_length=100, label='Nume', required=True)
-    email = forms.EmailField(label='Email', required=True)
-    mesaj = forms.CharField(widget=forms.Textarea, label='Mesaj', required=True)
+    nume = forms.CharField(max_length=10, label='Nume', validators=[validate_text, validate_initiale])
+    prenume = forms.CharField(max_length=30, label='Prenume', required=False, help_text='Prenumele pot fi separate prin spatiu sau cratima', validators=[validate_text, validate_initiale])
+    cnp = forms.CharField(label='CNP', min_length=13, max_length=13, required=False)
+    data_nasterii= forms.DateField(label='Data nasterii', widget=forms.DateInput(attrs={"type": "date"},format="%Y-%m-%d"))
+    email = forms.EmailField(label='Email')
+    email2 = forms.EmailField(label='Confirmare Email')
+    telefon = forms.CharField(label='Telefon', help_text="Introduceti numarul cu prefixul tarii, inclusiv +.", required=False)
+    mesaj = forms.CharField(widget=forms.Textarea, label='Mesaj, semnati la final cu numele dumneavoastra', validators=[validate_fara_linkuri])
+    tip_mesaj= forms.ModelChoiceField(queryset=TipMesaj.objects.all(), empty_label="Neselectat", label="Tip mesaj", error_messages={'required': 'Selectati tipul mesajului.', 'invalid_choice': 'Tipul mesajului ales nu exista.'})
+    departament= forms.ModelChoiceField(queryset=Departament.objects.none(), empty_label="Neselectat", label="Departament destinatie", error_messages={'required': 'Selectati departamentul destinatar.', 'invalid_choice': 'Departamentul ales nu este disponibil pentru acest tip de mesaj.'})
+    subiect = forms.CharField(max_length=100, label='Subiect', validators=[validate_text, validate_fara_linkuri])
+    min_zile = forms.IntegerField(max_value=30, label='Minim zile asteptare: reclamatie 3, intrebare 2, review 4, cerere 4, programare 1. Maxim 30.', validators=[validate_strict_positive])
+    imagine1 = forms.ImageField(label="Imagine 1", required=False)
+    imagine2 = forms.ImageField(label="Imagine 2", required=False)
+    imagine3 = forms.ImageField(label="Imagine 3", required=False)
+    acord_gdpr = forms.BooleanField(label="Sunt de acord cu prelucrarea datelor personale", initial=False, error_messages={"required": "Cererea nu poate fi procesata fara acordul GDPR."})
+    cod_cerere = forms.CharField(widget=forms.HiddenInput)
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cod_cerere"].initial=genereaza_cod()
+        tip_id=self.data.get("tip_mesaj")
+        if tip_id and str(tip_id).isdigit():
+            self.fields["departament"].queryset=Departament.objects.filter(tipmesaj__id_tip_mesaj=tip_id)
+            
+    def clean_data_nasterii(self):
+        data_nasterii = self.cleaned_data.get("data_nasterii")
+        varsta, _ = calculeaza_varsta(data_nasterii)
+        if varsta < 18:
+            raise forms.ValidationError("Trebuie sa aveti minimum 18 ani.")
+        return data_nasterii
+    
+    def clean_cnp(self):
+        cnp = self.cleaned_data.get("cnp")
+        if cnp:
+            if cnp.isdecimal() and cnp[0] in "1256":
+                an=int(cnp[1:3])
+                luna=int(cnp[3:5])
+                zi=int(cnp[5:7])
+                an+=1900
+                if cnp[0] in "56":
+                    an+=100
+                try:
+                    datetime.date(an,luna,zi)
+                    return cnp
+                except ValueError:
+                    pass
+            raise forms.ValidationError("CNP-ul contine o data invalida.")
+        return cnp
+    
+    def clean_email(self):
+        email = self.cleaned_data.get("email")
+        domeniu = email.split("@")[1].lower()
+        if domeniu in ["yopmail.com","guerillamail.com"]:
+            raise forms.ValidationError("Nu sunt acceptate adrese de email temporare")
+        return email
+    
+    def clean_mesaj(self):
+        mesaj = self.cleaned_data.get("mesaj")
+        cuvinte = re.findall(r"[^\W_]+", mesaj)
+        if not 5 <= len(cuvinte) <= 100 or any(len(cuvant) > 15 for cuvant in cuvinte):
+            raise forms.ValidationError("Mesajul trebuie sa aiba 5-100 de cuvinte, fiecare de maximum 15 caractere.")
+        return mesaj
+    
+    def clean_cod_cerere(self):
+        cod_cerere = self.cleaned_data.get("cod_cerere")
+        if cod_cerere.isdecimal() and len(cod_cerere)==18 and cod_cerere[8]!="0":
+            an=int(cod_cerere[0:4])
+            luna=int(cod_cerere[4:6])
+            zi=int(cod_cerere[6:8])
+            try:
+                datetime.date(an,luna,zi)
+                return cod_cerere
+            except ValueError:
+                pass
+        raise forms.ValidationError("Codul de cerere este invalid. Va rugam sa creeati o noua cerere")
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get("email")
+        email2 = cleaned_data.get("email2")
+        mesaj = cleaned_data.get("mesaj")
+        nume = cleaned_data.get("nume")
+        tip_mesaj = cleaned_data.get("tip_mesaj")
+        departament = cleaned_data.get("departament")
+        min_zile = cleaned_data.get("min_zile")
+        cnp = cleaned_data.get("cnp")
+        data_nasterii = cleaned_data.get("data_nasterii")
+
+        if email and email2 and email != email2:
+            raise forms.ValidationError("Adresele de email nu coincid.")
+
+        if mesaj and nume:
+            cuvinte = re.findall(r"[^\W_]+", mesaj)
+            semnatura = re.findall(r"[^\W_]+", nume)
+            if cuvinte[-len(semnatura):] != semnatura:
+                raise forms.ValidationError("Mesajul trebuie sa se termine cu numele dumneavoastra.")
+
+        if tip_mesaj and min_zile is not None:
+            if min_zile < tip_mesaj.minim_zile_asteptare:
+                raise forms.ValidationError("Pentru acest tip de mesaj trebuie sa asteptati minimum " + str(tip_mesaj.minim_zile_asteptare) + " zile.")
+
+        if cnp and data_nasterii:
+            an = int(cnp[1:3]) + (1900 if cnp[0] in "12" else 2000)
+            data_cnp = datetime.date(an, int(cnp[3:5]), int(cnp[5:7]))
+            if data_cnp != data_nasterii:
+                raise forms.ValidationError("CNP-ul nu corespunde datei nasterii.")
+
+        if tip_mesaj and departament:
+            if not tip_mesaj.departamente.filter(pk=departament.pk).exists():
+                raise forms.ValidationError("Departamentul ales nu accepta acest tip de mesaj.")
+
+        return cleaned_data
 
 class LoginForm(AuthenticationForm):
     ramane_logat = forms.BooleanField(

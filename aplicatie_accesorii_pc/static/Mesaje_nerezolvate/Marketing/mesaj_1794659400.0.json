@@ -1,0 +1,21 @@
+{
+    "nume": "Marin",
+    "prenume": "",
+    "cnp": "",
+    "email": "marin@example.com",
+    "telefon": "",
+    "mesaj": "<p>Am primit castile rapid si sunt multumit de sunet. Va multumesc pentru ajutor. Marin</p>",
+    "tip_mesaj": "review",
+    "departament": "Marketing",
+    "subiect": "Experienta placuta",
+    "min_zile": 6,
+    "imagine1": "Mesaje_nerezolvate/Marketing/imagine_1794659400.0_1.png",
+    "imagine2": "Mesaje_nerezolvate/Marketing/imagine_1794659400.0_2.jpg",
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202611141234567890",
+    "varsta": "30 ani si 6 luni",
+    "urgent": false,
+    "ip": "127.0.0.1",
+    "data_ora": "2026-11-14T14:30:00"
+}

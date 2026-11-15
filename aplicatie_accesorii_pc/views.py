@@ -1,16 +1,20 @@
 from django.shortcuts import render, redirect
 from django import forms
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from .models import Produs, Categorie, Profil
+from .models import Produs, Categorie, Profil, Departament
 from django.http import HttpResponse
 from datetime import datetime
 from django.conf import settings
-from .forms import LoginForm, RegisterForm, EditareDateForm, ProdusForm, AdaugareProdusForm
+from .forms import ContactForm, calculeaza_varsta, LoginForm, RegisterForm, EditareDateForm, ProdusForm, AdaugareProdusForm
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import send_mail
 from django.contrib import messages
 import locale
+import json
+import re
+from pathlib import Path
+from django.utils.html import escape
 
 class Accesare:
     contor=1
@@ -205,7 +209,96 @@ def afis_produs(request, id):
 
 def contact(request):
     a=access(request)
-    return render(request,"aplicatie_accesorii_pc/in_lucru.html")
+    if request.method == "POST":
+        form = ContactForm(request.POST, request.FILES)
+        if form.is_valid():
+            data_nasterii=form.cleaned_data["data_nasterii"]
+            ani,luni=calculeaza_varsta(data_nasterii)
+            date = form.cleaned_data.copy()
+            date.pop("data_nasterii")
+            date["varsta"]=f"{ani} ani si {luni} luni"
+            date["urgent"] = date["min_zile"] == date["tip_mesaj"].minim_zile_asteptare
+            date["tip_mesaj"] = str(date["tip_mesaj"])
+            date["departament"] = str(date["departament"])
+            date.pop("email2")
+            date["ip"] = request.ip
+            date["data_ora"] = a._data.isoformat()
+
+            mesaj = ""
+            majuscula = False
+            for caracter in date["mesaj"]:
+                if caracter in ".!?":
+                    majuscula = True
+                elif caracter.isalpha() and majuscula:
+                    caracter = caracter.upper()
+                    majuscula = False
+                mesaj += caracter
+            paragrafe = []
+            for linie in mesaj.splitlines():
+                linie = " ".join(linie.split())
+                if linie:
+                    paragrafe.append("<p>" + escape(linie) + "</p>")
+            date["mesaj"] = "\n".join(paragrafe)
+
+            folder_mesaje = settings.BASE_DIR / "aplicatie_accesorii_pc" / "static" / "Mesaje_nerezolvate"
+            for departament in Departament.objects.all():
+                try:
+                    (folder_mesaje / departament.denumire).mkdir(parents=True)
+                except FileExistsError:
+                    pass
+            folder = folder_mesaje / date["departament"]
+            timestamp = str(a._data.timestamp())
+
+            for i in range(1, 4):
+                camp = "imagine" + str(i)
+                imagine = date[camp]
+                if imagine:
+                    nume_imagine = "imagine_" + timestamp + "_" + str(i) + Path(imagine.name).suffix
+                    with open(folder / nume_imagine, "wb") as f:
+                        f.write(imagine.read())
+                    date[camp] = (Path("Mesaje_nerezolvate") / date["departament"] / nume_imagine).as_posix()
+                else:
+                    date[camp] = None
+
+            nume_fisier = "mesaj_" + timestamp
+            if date["urgent"]:
+                nume_fisier += "_urgent"
+            with open(folder / (nume_fisier + ".json"), "w", encoding="utf-8") as f:
+                json.dump(date, f, ensure_ascii=False, indent=4)
+            messages.success(request, "Mesajul a fost trimis.")
+            return redirect("contact")
+    else:
+        form = ContactForm()
+    return render(request, "aplicatie_accesorii_pc/contact.html", {"form" : form})
+
+def mesaje(request):
+    a=access(request)
+    departament=request.GET.get("departament")
+    data=request.GET.get("data", "")
+    departamente=Departament.objects.all()
+    if departament:
+        departamente=departamente.filter(denumire=departament)
+        if not departamente.exists():
+            return HttpResponse("Departamentul nu exista.", status=400)
+    if data:
+        formate={1: "%Y", 2: "%Y-%m", 3: "%Y-%m-%d"}
+        try:
+            format_data=formate[len(data.split("-"))]
+            data=datetime.strptime(data, format_data).strftime(format_data)
+        except (KeyError, ValueError):
+            return HttpResponse("Data trebuie sa fie valida si in format an, an-luna sau an-luna-zi.", status=400)
+
+    folder_mesaje=settings.BASE_DIR / "aplicatie_accesorii_pc" / "static" / "Mesaje_nerezolvate"
+    lista_mesaje=[]
+    for departament in departamente:
+        folder=folder_mesaje / departament.denumire
+        for fisier in folder.glob("*.json"):
+            with open(fisier, "r", encoding="utf-8") as f:
+                mesaj=json.load(f)
+            if not data or mesaj["data_ora"].startswith(data):
+                lista_mesaje.append(mesaj)
+    return render(request, "aplicatie_accesorii_pc/mesaje.html", {"mesaje": lista_mesaje})
+
 
 def cos_virtual(request):
     a=access(request)

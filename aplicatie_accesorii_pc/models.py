@@ -106,7 +106,17 @@ class ImagineProdus(models.Model):
         ]
     def __str__(self):
         return f"{self.produs.denumire} - Img {self.nr_imagine}"
-    
+
+class TipMesaj(models.Model):
+    id_tip_mesaj=models.AutoField(primary_key=True)
+    denumire = models.CharField(max_length=20, unique=True)
+    minim_zile_asteptare = models.PositiveIntegerField()
+    departamente = models.ManyToManyField("Departament")
+    class Meta:
+        verbose_name_plural = "Tipuri de mesaje"
+    def __str__(self):
+        return self.denumire
+
 class Utilizator(AbstractUser):
     id_utilizator = models.AutoField(primary_key=True)
     email = models.EmailField(unique=True)

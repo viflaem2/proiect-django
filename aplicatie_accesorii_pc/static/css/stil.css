@@ -70,11 +70,19 @@ footer p {
 .messages {
     list-style: none;
     padding: 0;
-    font-weight: bold;
     font: 20px Arial, sans-serif;
+    font-weight: bold;
 }
 .succes { color: green; }
 .eroare { color: red; }
 .avertisment { color: orange; }
 .informatie { color: blue; }
 .depanare { color: purple; }
+
+.mesaj { padding: 10px; margin: 15px 0; }
+.mesaj.urgent { border: 2px solid red; }
+.reclamatie { background-color: #fbe8e8; }
+.intrebare { background-color: #e7f2fa; }
+.review { background-color: #e5f3e9; }
+.cerere { background-color: #fff4d6; }
+.programare { background-color: #f1eaf7; }

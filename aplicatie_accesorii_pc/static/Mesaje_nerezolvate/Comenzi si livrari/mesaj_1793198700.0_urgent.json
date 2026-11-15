@@ -1,0 +1,21 @@
+{
+    "nume": "Stan",
+    "prenume": "",
+    "cnp": "",
+    "email": "stan@example.com",
+    "telefon": "",
+    "mesaj": "<p>Va rog sa modificati adresa de livrare pentru comanda mea. Astept confirmarea dumneavoastra. Stan</p>",
+    "tip_mesaj": "cerere",
+    "departament": "Comenzi si livrari",
+    "subiect": "Modificare livrare",
+    "min_zile": 4,
+    "imagine1": null,
+    "imagine2": null,
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202610281234567890",
+    "varsta": "30 ani si 5 luni",
+    "urgent": true,
+    "ip": "127.0.0.1",
+    "data_ora": "2026-10-28T16:45:00"
+}

@@ -1,0 +1,21 @@
+{
+    "nume": "Radu",
+    "prenume": "",
+    "cnp": "",
+    "email": "radu@example.com",
+    "telefon": "",
+    "mesaj": "<p>Produsul a ajuns cu ambalajul deteriorat. Va rog sa imi explicati procedura de retur. Radu</p>",
+    "tip_mesaj": "reclamatie",
+    "departament": "Relatii cu clientii",
+    "subiect": "Produs deteriorat",
+    "min_zile": 5,
+    "imagine1": null,
+    "imagine2": null,
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202511201234567890",
+    "varsta": "29 ani si 6 luni",
+    "urgent": false,
+    "ip": "127.0.0.1",
+    "data_ora": "2025-11-20T12:00:00"
+}

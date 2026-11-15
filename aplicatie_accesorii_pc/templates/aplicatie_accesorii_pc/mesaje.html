@@ -1,0 +1,24 @@
+{% extends "aplicatie_accesorii_pc/baza.html" %}
+{% load static %}
+{% block title %}Mesaje{% endblock %}
+{% block content %}
+<h1>Mesaje</h1>
+{% for mesaj in mesaje %}
+    <div class="mesaj {{ mesaj.tip_mesaj }}{% if mesaj.urgent %} urgent{% endif %}">
+        {% for camp, valoare in mesaj.items %}
+            <div>
+                <b>{{ camp }}:</b>
+                {% if camp == "mesaj" %}
+                    {{ valoare|safe }}
+                {% elif camp|slice:":7" == "imagine" and valoare %}
+                    <img src="{% static valoare %}" alt="Imagine atasata" width="200">
+                {% else %}
+                    {{ valoare|default_if_none:"-" }}
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% empty %}
+    <p>Nu exista mesaje pentru departamentul si data cerute.</p>
+{% endfor %}
+{% endblock %}

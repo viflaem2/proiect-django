@@ -1,0 +1,30 @@
+{% extends "aplicatie_accesorii_pc/baza.html" %}
+{% load static %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<h1>Contact</h1>
+<form method="post" enctype="multipart/form-data" id="contact">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for camp in form %}
+        {% if camp.name == "nume" or camp.name == "email" %} <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-end">{% endif %}
+        <div style="margin:1em 0"{% if camp.name == "imagine2" or camp.name == "imagine3" %} id="{{ camp.name }}" hidden{% endif %}>
+            {{ camp.as_field_group }}
+            {% if camp.name == "cnp" %}<span id="contor"></span>{% endif %}
+        </div>
+        {% if camp.name == "prenume" or camp.name == "email2" %}</div>{% endif %}
+        {% if camp.name == "imagine3" %}<p id="maxim" hidden>Ati atins numarul maxim de 3 imagini.</p>{% endif %}
+    {% endfor %}
+    <button type="submit" id="trimite" disabled>Trimite</button>
+    <button type="reset">Reseteaza</button>
+</form>
+{% for tip in form.fields.tip_mesaj.queryset %}
+    <template id="departamente-{{ tip.pk }}">
+        <option value="">Neselectat</option>
+        {% for departament in tip.departamente.all %}
+            <option value="{{ departament.pk }}">{{ departament.denumire }}</option>
+        {% endfor %}
+    </template>
+{% endfor %}
+<script src="{% static 'js/contactscript.js' %}"></script>
+{% endblock %}

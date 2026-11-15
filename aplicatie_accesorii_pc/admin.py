@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.http import HttpResponse
 from django.utils.html import format_html
-from .models import Producator, Categorie, Furnizor, TipConexiune, Produs, ImagineProdus, Utilizator, Profil, Departament, Angajat, Curier, Voucher, Comanda, Recenzie
+from .models import TipMesaj, Producator, Categorie, Furnizor, TipConexiune, Produs, ImagineProdus, Utilizator, Profil, Departament, Angajat, Curier, Voucher, Comanda, Recenzie
 
 class ProducatorAdmin(admin.ModelAdmin):
     search_fields = ("denumire", "tara_origine")
@@ -94,3 +94,4 @@ admin.site.register(Curier)
 admin.site.register(Voucher)
 admin.site.register(Comanda)
 admin.site.register(Recenzie)
+admin.site.register(TipMesaj)

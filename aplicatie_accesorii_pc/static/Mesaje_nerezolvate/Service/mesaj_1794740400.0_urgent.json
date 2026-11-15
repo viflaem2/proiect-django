@@ -1,0 +1,21 @@
+{
+    "nume": "Georgescu",
+    "prenume": "",
+    "cnp": "",
+    "email": "georgescu@example.com",
+    "telefon": "",
+    "mesaj": "<p>Doresc o programare pentru verificarea tastaturii. Sunt disponibil in cursul diminetii. Georgescu</p>",
+    "tip_mesaj": "programare",
+    "departament": "Service",
+    "subiect": "Programare verificare",
+    "min_zile": 1,
+    "imagine1": null,
+    "imagine2": null,
+    "imagine3": null,
+    "acord_gdpr": true,
+    "cod_cerere": "202611151234567890",
+    "varsta": "30 ani si 6 luni",
+    "urgent": true,
+    "ip": "127.0.0.1",
+    "data_ora": "2026-11-15T13:00:00"
+}
