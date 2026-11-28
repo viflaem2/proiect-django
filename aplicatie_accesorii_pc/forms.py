@@ -6,6 +6,9 @@ from django.conf import settings
 import datetime
 import random
 import re
+import logging
+
+logger = logging.getLogger("aplicatie_accesorii_pc")
 
 nr = settings.PROD_PER_PAG
 
@@ -118,6 +121,7 @@ class ContactForm(forms.Form):
         tip_id=self.data.get("tip_mesaj")
         if tip_id and str(tip_id).isdigit():
             self.fields["departament"].queryset=Departament.objects.filter(tipmesaj__id_tip_mesaj=tip_id)
+        logger.debug("Departamentele formularului de contact au fost configurate.")
             
     def clean_data_nasterii(self):
         data_nasterii = self.cleaned_data.get("data_nasterii")

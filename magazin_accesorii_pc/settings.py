@@ -172,3 +172,62 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'djangogranatai@gmail.com'
 EMAIL_HOST_PASSWORD = 'yezktyqgfhsfcfjd'
 DEFAULT_FROM_EMAIL = 'Da-Boss <conectel@gmail.com>'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {funcName} {lineno} {process} {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '{levelname} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'level': 'WARNING',
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+        'fileerror': {
+            'level': 'ERROR',
+            'class': 'logging.FileHandler',
+            'filename': 'error.log',
+            'formatter': 'verbose',
+        },
+        'filecritical': {
+            'level': 'CRITICAL',
+            'class': 'logging.FileHandler',
+            'filename': 'critical.log',
+            'formatter': 'verbose',
+        },
+        'filewarning': {
+            'level': 'WARNING',
+            'class': 'logging.FileHandler',
+            'filename': 'warning.log',
+            'formatter': 'verbose',
+        },
+        'fileinfo': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': 'info.log',
+            'formatter': 'verbose',
+        },
+        'filedebug': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': 'debug.log',
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'aplicatie_accesorii_pc': {
+            'handlers': ['console', 'fileerror', 'filecritical', 'filewarning', 'filedebug', 'fileinfo'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+    },
+}

@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django import forms
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.db import OperationalError, InterfaceError
 from .models import Produs, Categorie, Profil, Departament
 from django.http import HttpResponse
 from datetime import datetime
@@ -11,10 +12,13 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.mail import send_mail
 from django.contrib import messages
 import locale
+import logging
 import json
 import re
 from pathlib import Path
 from django.utils.html import escape
+
+logger = logging.getLogger("aplicatie_accesorii_pc")
 
 class Accesare:
     contor=1
@@ -77,6 +81,7 @@ def despre(request):
 
 def afis_produse(request,nume_categorie=None):
     a=access(request)
+    logger.debug("Formularul de filtrare a produselor este procesat.")
     nrPagina=request.GET.get("pagina",1)
     coloana=request.GET.get("coloana", "denumire")
     ordine=request.GET.get("ordine", "a")
@@ -101,6 +106,7 @@ def afis_produse(request,nume_categorie=None):
     if form.is_valid():
         filtre = form.cleaned_data
         if categorie and filtre["categorie"] != categorie:
+            logger.warning("Categoria trimisa nu corespunde paginii accesate.")
             form.add_error("categorie", "Categoria nu poate fi modificata.")
         else:
             if filtre["id_produs"]:
@@ -140,7 +146,12 @@ def afis_produse(request,nume_categorie=None):
                 col=int(filtre["coloane"])
     if nume_categorie:
         produse=produse.filter(categorie__nume=nume_categorie)
-    if not produse.exists():
+    try:
+        exista_produse = produse.exists()
+    except (OperationalError, InterfaceError):
+        logger.critical("Conexiunea la baza de date a esuat.")
+        return HttpResponse("Baza de date nu este disponibila momentan.", status=503)
+    if not exista_produse:
         messages.info(request, "Filtrele aplicate nu au returnat niciun produs.")
     if nr != nr_anterior:
         messages.warning(request,"In urma repaginarii, este posibil sa sari peste unele produse sau sa le vezi din nou pe cele deja vizualizate.")    
@@ -148,6 +159,7 @@ def afis_produse(request,nume_categorie=None):
     try:
         obPagina = paginator.page(nrPagina)
     except EmptyPage:
+        logger.warning("Pagina de produse solicitata nu exista.")
         obPagina=None
         messages.info(request, "Nu mai sunt produse")
     except PageNotAnInteger: 
@@ -185,6 +197,7 @@ def adaugare_produs(request):
             produs.pret = round(pret_furnizor * (1 + adaos / 100), 2)
             produs.save()
             form.save_m2m()
+            logger.info("Produsul a fost adaugat cu succes.")
             messages.success(request, "Produsul a fost adaugat.")
             return redirect("produs", id=produs.pk)
     else:
@@ -246,6 +259,9 @@ def contact(request):
                     (folder_mesaje / departament.denumire).mkdir(parents=True)
                 except FileExistsError:
                     pass
+                except OSError:
+                    logger.critical("Folderul mesajelor nu este disponibil.")
+                    return HttpResponse("Mesajele nu pot fi salvate momentan.", status=503)
             folder = folder_mesaje / date["departament"]
             timestamp = str(a._data.timestamp())
 
@@ -293,8 +309,12 @@ def mesaje(request):
     for departament in departamente:
         folder=folder_mesaje / departament.denumire
         for fisier in folder.glob("*.json"):
-            with open(fisier, "r", encoding="utf-8") as f:
-                mesaj=json.load(f)
+            try:
+                with open(fisier, "r", encoding="utf-8") as f:
+                    mesaj=json.load(f)
+            except (OSError, ValueError):
+                logger.error("Un fisier de mesaje nu poate fi citit.")
+                continue
             if not data or mesaj["data_ora"].startswith(data):
                 lista_mesaje.append(mesaj)
     return render(request, "aplicatie_accesorii_pc/mesaje.html", {"mesaje": lista_mesaje})
@@ -457,6 +477,7 @@ def login_view(request):
             else:
                 request.session.set_expiry(24*60*60)         
             memoreaza_date_cont(request, user)
+            logger.info("Utilizatorul s-a autentificat cu succes.")
             messages.success(request, "Te-ai conectat cu succes!")
             return redirect('profil')
         else:
@@ -522,6 +543,7 @@ def trimite_email(request):
         fail_silently=True,
     )
     if not rezultat:
+        logger.error("Trimiterea e-mailului a esuat.")
         messages.debug(request, "Serviciul de mailing nu functioneaza")
     else:
         messages.debug(request, "Serviciul de mailing functioneaza")
