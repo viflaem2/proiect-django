@@ -1,7 +1,12 @@
 {% extends "aplicatie_accesorii_pc/baza.html" %}
+{% load static %}
 {% block title %}Magazin Accesorii PC{%endblock%}
 {% block content %}
 <h1>Magazin accesorii PC</h1>
+{% if user.is_authenticated %}
+    <a href="{% url 'activeaza_oferta' %}" id="banner-oferta" class="banner-oferta" hidden>Oferta reducere 50%</a>
+    <script src="{% static 'js/ofertascript.js' %}"></script>
+{% endif %}
 <section id="prezentare">
     <h2>Prezentarea magazinului</h2>
     Proiectul va contine un magazin online de accesorii pentru PC-uri si laptopuri, precum mouse-uri, tastaturi, casti si adaptoare.

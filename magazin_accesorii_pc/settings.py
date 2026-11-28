@@ -164,6 +164,7 @@ MESSAGE_LEVEL = message_constants.DEBUG
 PROD_PER_PAG = 6
 STOC_MIN = 10
 AUTH_USER_MODEL = "aplicatie_accesorii_pc.Utilizator"
+N_MAX_403 = 5
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'

@@ -1,2 +1,8 @@
 INFO 2026-11-28 07:00:26,276 autoreload run_with_reloader 686 24360 Watching for file changes with StatReloader
 INFO 2026-11-28 07:01:44,096 autoreload trigger_reload 269 24360 C:\Users\AndreiCat\Desktop\DAW\magazin_accesorii_pc\magazin_accesorii_pc\settings.py changed, reloading.
+INFO 2026-11-28 10:30:18,329 views login_view 496 8424 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:33:13,929 views login_view 496 24924 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:49:13,694 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:49:36,925 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:50:03,186 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:55:40,396 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.

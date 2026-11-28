@@ -829,3 +829,9 @@ DEBUG 2026-11-28 07:00:28,601 autoreload tick 411 24360 File C:\Users\AndreiCat\
 DEBUG 2026-11-28 07:01:44,095 autoreload tick 414 24360 File C:\Users\AndreiCat\Desktop\DAW\magazin_accesorii_pc\magazin_accesorii_pc\settings.py previous mtime: 1795842023.5345504, current mtime: 1795842103.0627193
 DEBUG 2026-11-28 07:01:44,095 autoreload notify_file_changed 388 24360 C:\Users\AndreiCat\Desktop\DAW\magazin_accesorii_pc\magazin_accesorii_pc\settings.py notified as changed. Signal results: [(<function template_changed at 0x00000155D02B7320>, None), (<function translation_file_changed at 0x00000155D0E2DE80>, None)].
 INFO 2026-11-28 07:01:44,096 autoreload trigger_reload 269 24360 C:\Users\AndreiCat\Desktop\DAW\magazin_accesorii_pc\magazin_accesorii_pc\settings.py changed, reloading.
+INFO 2026-11-28 10:30:18,329 views login_view 496 8424 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:33:13,929 views login_view 496 24924 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:49:13,694 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:49:36,925 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:50:03,186 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.
+INFO 2026-11-28 10:55:40,396 views login_view 514 26364 Utilizatorul s-a autentificat cu succes.

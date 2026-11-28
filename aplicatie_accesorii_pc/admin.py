@@ -2,6 +2,7 @@ import csv
 import json
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from .forms import UtilizatorChangeForm
 from django.http import HttpResponse
 from django.utils.html import format_html
 from .models import TipMesaj, Producator, Categorie, Furnizor, TipConexiune, Produs, ImagineProdus, Utilizator, Profil, Departament, Angajat, Curier, Voucher, Comanda, Recenzie
@@ -66,15 +67,27 @@ class ProdusAdmin(admin.ModelAdmin):
         return response
 
 class UtilizatorAdmin(UserAdmin):
+    form = UtilizatorChangeForm
+    list_display = ('username', 'blocat')
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         ('Date personale', {'fields': ('first_name', 'last_name', 'email', 'telefon', 'tara', 'localitate', 'abonat_newsletter')}),
         ('Permisiuni', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Date importante', {'fields': ('last_login', 'data_inregistrarii')}),
+        ('Blocare', {'fields': ('blocat', 'data_blocarii')}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ('Date personale', {'fields': ('first_name', 'last_name', 'email', 'telefon', 'tara', 'localitate', 'abonat_newsletter')}),
     )
+
+    def get_readonly_fields(self, request, obj=None):
+        readonly_fields = list(super().get_readonly_fields(request, obj))
+        if request.user.groups.filter(name="Moderatori").exists():
+            readonly_fields.extend([
+                'username', 'password', 'telefon', 'tara', 'localitate',
+                'abonat_newsletter', 'is_active', 'is_staff', 'is_superuser',
+                'groups', 'user_permissions', 'last_login', 'data_inregistrarii', 'data_blocarii' ])
+        return readonly_fields
 
 admin.site.site_header = "Conectel Database"
 admin.site.site_title = "Conectel Database"

@@ -3,12 +3,13 @@ from django import forms
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db import OperationalError, InterfaceError
 from .models import Produs, Categorie, Profil, Departament
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from datetime import datetime
 from django.conf import settings
 from .forms import ContactForm, calculeaza_varsta, LoginForm, RegisterForm, EditareDateForm, ProdusForm, AdaugareProdusForm
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.models import Permission
 from django.core.mail import send_mail
 from django.contrib import messages
 import locale
@@ -60,11 +61,37 @@ def access(request):
     accesari.append(a)
     return a
 
+def forbidincrement(request):
+    try:
+        request.session["nr_403"]+=1
+    except KeyError:
+        request.session["nr_403"]=1
+    return request
+
 def index(request):
     a=access(request)
     return render(request,"aplicatie_accesorii_pc/index.html")
 
+def activeaza_oferta(request):
+    if not request.user.is_authenticated:
+        return interzis(request, titlu="Eroare afisare oferta", mesaj_personalizat="Nu ai voie sa vizualizezi oferta")
+    permisiune = Permission.objects.get(codename="vizualizeaza_oferta", content_type__app_label="aplicatie_accesorii_pc", content_type__model="produs")
+    request.user.user_permissions.add(permisiune)
+    request.session["oferta_activata"] = True
+    messages.success(request, "Ai activat oferta cu succes.")
+    return redirect("oferta")
+
+
+def oferta(request):
+    if not request.user.has_perm("aplicatie_accesorii_pc.vizualizeaza_oferta"):
+        return interzis(request, titlu="Eroare afisare oferta", mesaj_personalizat="Nu ai voie sa vizualizezi oferta")
+    a=access(request)
+    return render(request, "aplicatie_accesorii_pc/oferta.html")
+
+
 def info(request):
+    if not request.user.groups.filter(name="Administratori_site").exists():
+        return interzis(request, mesaj_personalizat="Nu ai acces la aceasta pagina.")
     a=access(request)
     messages.debug(request, f"Accesarea a fost inregistrata cu ID-ul {a.id}.")
     return render(request,"aplicatie_accesorii_pc/info.html",
@@ -188,6 +215,9 @@ def afis_produse(request,nume_categorie=None):
     )
 
 def adaugare_produs(request):
+    if not request.user.has_perm("aplicatie_accesorii_pc.add_produs"):
+        return interzis(request, titlu="Eroare adaugare produse", mesaj_personalizat="Nu ai voie sa adaugi accesorii PC!")
+    a=access(request)
     if request.method == "POST":
         form = AdaugareProdusForm(request.POST)
         if form.is_valid():
@@ -340,6 +370,8 @@ def accesare(request,id):
     return render(request,"aplicatie_accesorii_pc/accesare.html",{"obiect":"Accesarea nu exista"})
 
 def log(request):
+    if not request.user.groups.filter(name="Administratori_site").exists():
+        return interzis(request, mesaj_personalizat="Nu ai acces la aceasta pagina.")
     a=access(request)
     trimite_email(request)
     ultimele=a.parametri.get("ultimele")
@@ -430,7 +462,8 @@ def log(request):
     return render(request,"aplicatie_accesorii_pc/log.html",{"pagina":pagina})
 
 def register_view(request):
-    if request.method == 'POST':
+    a=access(request)
+    if request.method == 'POST':  
         form = RegisterForm(request.POST)
         if form.is_valid():
             form.save()
@@ -467,11 +500,16 @@ def memoreaza_date_cont(request, user):
         request.session["date_profil"] = None
 
 def login_view(request):
+    a=access(request)
     if request.method == 'POST':
         form = LoginForm(data=request.POST, request=request)
         if form.is_valid():
             user = form.get_user()
-            login(request, user)
+            if not user.blocat:
+                login(request, user)
+            else:
+                messages.error(request, "Contul tau este blocat.")
+                return redirect('index')
             if not form.cleaned_data.get('ramane_logat'):
                 request.session.set_expiry(0)
             else:
@@ -487,11 +525,15 @@ def login_view(request):
     return render(request, 'aplicatie_accesorii_pc/login.html', {'form': form})
 
 def logout_view(request):
+    if request.user.is_authenticated and request.session.get("oferta_activata"):
+        permisiune = Permission.objects.get(codename="vizualizeaza_oferta", content_type__app_label="aplicatie_accesorii_pc", content_type__model="produs")
+        request.user.user_permissions.remove(permisiune)
     logout(request)
     messages.success(request, "Te-ai deconectat cu succes!")
     return redirect('index')
 
 def profil(request):
+    a=access(request)
     if not request.user.is_authenticated:
         messages.info(request, "Nu sunteti logat in cont.")
         return redirect("login")
@@ -502,6 +544,7 @@ def profil(request):
     return render(request, 'aplicatie_accesorii_pc/profil.html', {'utilizator': utilizator, 'profil': profil})
 
 def schimba_parola(request):
+    a=access(request)
     if not request.user.is_authenticated:
         return redirect("login")
     if request.method == 'POST':
@@ -518,6 +561,7 @@ def schimba_parola(request):
     return render(request, 'aplicatie_accesorii_pc/schimba_parola.html', {'form': form})
 
 def editare_date(request):
+    a=access(request)
     if not request.user.is_authenticated:
         return redirect("login")
     if request.method == 'POST':
@@ -547,3 +591,12 @@ def trimite_email(request):
         messages.debug(request, "Serviciul de mailing nu functioneaza")
     else:
         messages.debug(request, "Serviciul de mailing functioneaza")
+
+def interzis(request, titlu="", mesaj_personalizat="Nu este permis accesul la aceasta resursa."):
+    a=access(request)
+    request=forbidincrement(request)
+    return HttpResponseForbidden(render(request, 'aplicatie_accesorii_pc/interzis.html', {
+        "max": settings.N_MAX_403,
+        "titlu": titlu,
+        "mesaj_personalizat": mesaj_personalizat,
+        }))

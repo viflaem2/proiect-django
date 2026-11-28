@@ -86,3 +86,17 @@ footer p {
 .review { background-color: #e5f3e9; }
 .cerere { background-color: #fff4d6; }
 .programare { background-color: #f1eaf7; }
+
+.banner-oferta {
+    padding: 12px;
+    background: #009b84;
+    color: white;
+    border: 0;
+    cursor: pointer;
+    animation: oferta 1s infinite alternate;
+}
+
+@keyframes oferta {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+}

@@ -1,0 +1,15 @@
+{% extends "aplicatie_accesorii_pc/baza.html" %}
+{% block title %} {{ titlu|default:"Eroare 403" }} {%endblock%}
+{% block content %}
+<h1>{{ titlu|default:"Eroare 403" }}</h1>
+{% if user.is_authenticated %}
+    <h2>Salut {{user.username}}</h2>
+{% else %}
+    <h2>Salut preastimate anonim</h2>
+{% endif %}
+<p>{{mesaj_personalizat}}</p>
+<p>Ai accesat pagini interzise de {{request.session.nr_403}} ori</p>
+{% if request.session.nr_403 > max %}
+    <p style="color: red;">Ai depasit numarul recomandat de accesari interzise.</p>
+{% endif %}
+{%endblock%}

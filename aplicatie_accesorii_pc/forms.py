@@ -1,7 +1,9 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UserChangeForm
 from .models import Produs, Utilizator, Profil, Categorie, Furnizor, TipConexiune, TipMesaj, Departament
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.utils import timezone
 from django.conf import settings
 import datetime
 import random
@@ -211,6 +213,34 @@ class ContactForm(forms.Form):
                 raise forms.ValidationError("Departamentul ales nu accepta acest tip de mesaj.")
 
         return cleaned_data
+
+class UtilizatorChangeForm(UserChangeForm):
+    class Meta:
+        model = Utilizator
+        fields = "__all__"
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if "blocat" in self.changed_data:
+            if self.cleaned_data["blocat"]:
+                user.data_blocarii = timezone.now()
+            else:
+                user.data_blocarii = None
+        if "blocat" in self.changed_data:
+            if user.blocat:
+                mesaj = "Contul tau a fost blocat."
+            else:
+                mesaj = "Contul tau a fost deblocat."
+            send_mail(
+                "Starea contului Conectel",
+                mesaj,
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email]
+            )
+        if commit:
+            user.save()
+        return user
+
 
 class LoginForm(AuthenticationForm):
     ramane_logat = forms.BooleanField(

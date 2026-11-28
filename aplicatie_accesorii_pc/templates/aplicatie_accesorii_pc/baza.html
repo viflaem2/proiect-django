@@ -20,6 +20,18 @@
                             <li><a href="{% url 'index' %}#conexiuni">Ghid de conexiuni</a></li>
                         </ul>
                     </li>
+                    <li>
+                        <a>Administrare</a>
+                        <ul>
+                            {% if perms.aplicatie_accesorii_pc.add_produs %}
+                                <li><a href="{% url 'adaugare_produs' %}">Adauga produs</a></li>
+                            {% endif %}
+                            {% if administrator_site %}
+                                <li><a href="{% url 'info' %}">Info</a></li>
+                                <li><a href="{% url 'log' %}">Log</a></li>           
+                            {% endif %}
+                        </ul>
+                    </li>
                     <li><a href="{% url 'produse' %}">Produse</a></li>
                     <li>
                         <a href="{% url 'produse' %}">Categorii</a>
@@ -42,6 +54,7 @@
                         <li><a href="{% url 'register' %}">Register</a></li>
                         <li><a href="{% url 'login' %}">Login</a></li>
                     {% endif %}
+
                 </ul>
             </nav>
         </header>       

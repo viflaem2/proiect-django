@@ -4,6 +4,8 @@ from . import views
 
 urlpatterns = [
     path('', views.index, name="index"),
+    path('activeaza_oferta', views.activeaza_oferta, name='activeaza_oferta'),
+    path('oferta', views.oferta, name='oferta'),
     path('info', views.info, name='info'),
     path('log', views.log, name='log'),
     path('istoric', views.istoric, name='istoric'),
@@ -24,4 +26,5 @@ urlpatterns = [
     path('schimba_parola', views.schimba_parola, name='schimba_parola'),
     path('editare_date', views.editare_date, name='editare_date'),
     path('adaugare_produs', views.adaugare_produs, name='adaugare_produs'),
+    path('interzis', views.interzis, name='interzis')
 ]

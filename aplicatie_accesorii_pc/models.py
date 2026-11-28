@@ -87,6 +87,7 @@ class Produs(models.Model):
             models.CheckConstraint(condition=models.Q(greutate_g__gte=0), name="greutate_nenegativa"),
             models.CheckConstraint(condition=models.Q(garantie_luni__gte=0), name="garantie_nenegativa"),
         ]
+        permissions = [("vizualizeaza_oferta", "Poate vizualiza oferta"),]
     def __str__(self):
         return self.denumire
     def get_absolute_url(self):
@@ -126,6 +127,9 @@ class Utilizator(AbstractUser):
     date_joined = None
     data_inregistrarii = models.DateTimeField(default=timezone.now)
     abonat_newsletter = models.BooleanField(default=False)
+    blocat= models.BooleanField(default=False)
+    data_blocarii = models.DateTimeField(null=True, blank=True, default=None)
+        
     class Meta:
         verbose_name_plural = "Utilizatori"
     def __str__(self):
